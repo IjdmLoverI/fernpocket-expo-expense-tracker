@@ -1,0 +1,91 @@
+{
+  "expo": {
+    "name": "Fernpocket",
+    "slug": "fernpocket",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "fernpocket",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "app.fernpocket.demo",
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSFaceIDUsageDescription": "Fernpocket uses Face ID to keep your finances private.",
+        "NSCameraUsageDescription": "Fernpocket uses the camera to scan receipts.",
+        "NSPhotoLibraryUsageDescription": "Fernpocket reads receipt photos you choose from your library."
+      }
+    },
+    "android": {
+      "package": "app.fernpocket.demo",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#2B7448"
+      },
+      "permissions": [
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.CAMERA"
+      ]
+    },
+    "web": {
+      "output": "single",
+      "bundler": "metro",
+      "favicon": "./assets/images/favicon.png",
+      "name": "Fernpocket",
+      "shortName": "Fernpocket",
+      "themeColor": "#2B7448",
+      "backgroundColor": "#F5F6F1"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "headers": {
+            "Cross-Origin-Embedder-Policy": "credentialless",
+            "Cross-Origin-Opener-Policy": "same-origin"
+          }
+        }
+      ],
+      "expo-sqlite",
+      "expo-localization",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 160,
+          "resizeMode": "contain",
+          "backgroundColor": "#F5F6F1",
+          "dark": {
+            "image": "./assets/images/splash-icon.png",
+            "backgroundColor": "#0E1310"
+          }
+        }
+      ],
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Fernpocket uses Face ID to keep your finances private."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Fernpocket reads receipt photos you choose from your library.",
+          "cameraPermission": "Fernpocket uses the camera to scan receipts."
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#2B7448"
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "eas": {}
+    }
+  }
+}
