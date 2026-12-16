@@ -20,6 +20,8 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # lint and typecheck also read server/receipt-proxy, which has its own dependencies
+      - run: npm ci --prefix server/receipt-proxy
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test -- --ci
