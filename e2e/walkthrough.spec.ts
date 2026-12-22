@@ -24,13 +24,15 @@ for (const view of [
     await page.getByTestId('tab-activity').click();
     const row = page.getByRole('button', { name: /Weekly shop, -₴240\.00/ });
     await row.waitFor();
-    const rects = await page.evaluate(() => {
-      const toast = Array.from(document.querySelectorAll('div')).find((d) => d.children.length === 0 && d.textContent === 'Saved');
-      const t = toast?.getBoundingClientRect();
-      return JSON.stringify({ toast: t && [t.left, t.top, t.right, t.bottom], vh: innerHeight });
-    });
-    console.log('DIAG ' + rects);
-    await shot('1b-after-save');
+    for (let i = 0; i < 12; i++) {
+      const d = await row.evaluate((el) => {
+        const r = el.getBoundingClientRect();
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return `${el.contains(top)} row=${Math.round(r.top)}-${Math.round(r.bottom)} top=${top?.tagName}.${(top?.textContent ?? '').slice(0, 20)} ${top?.getAttribute('class')?.slice(0, 40)}`;
+      });
+      console.log(`DIAG t=${i * 500}ms ${d}`);
+      await page.waitForTimeout(500);
+    }
     await row.click({ timeout: 8000 });
     await page.getByTestId('note-input').fill('Weekly shop and fruit');
     await page.getByTestId('save-transaction').click();
