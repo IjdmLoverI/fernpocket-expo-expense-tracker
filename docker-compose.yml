@@ -1,0 +1,9 @@
+# One command: docker compose up, then open http://localhost:8083
+services:
+  web:
+    build: .
+    ports:
+      - "${FERNPOCKET_PORT:-8083}:8083"
+    read_only: true
+    mem_limit: 256m
+    restart: unless-stopped

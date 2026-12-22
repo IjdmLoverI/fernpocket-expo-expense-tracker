@@ -19,5 +19,7 @@ test('scan a demo receipt and save it as an expense', async ({ page }) => {
   await page.getByTestId('save-transaction').click();
 
   await page.getByTestId('tab-activity').click();
+  // The sample receipt is dated 3 Nov 2026, so it is not in the current month's list.
+  await page.getByRole('button', { name: 'All time' }).click();
   await expect(page.getByRole('button', { name: /Зелений Пагорб Маркет, -₴352\.28/ })).toBeVisible();
 });

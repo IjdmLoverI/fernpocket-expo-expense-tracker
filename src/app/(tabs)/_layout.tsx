@@ -1,3 +1,4 @@
+import { useWindowDimensions } from 'react-native';
 import { Redirect, Tabs } from 'expo-router';
 import { useTranslation } from 'react-i18next';
 import type { IconName } from '@/components/Button';
@@ -17,6 +18,9 @@ export default function TabsLayout() {
   const { t } = useTranslation();
   const { colors } = useTheme();
   const onboarded = useSettings((state) => state.onboarded);
+  const { width } = useWindowDimensions();
+  // On wide windows the tab buttons stay under the centred 640 px content column.
+  const sidePadding = Math.max(0, (width - 640) / 2);
 
   if (!onboarded) return <Redirect href="/onboarding" />;
 
@@ -26,9 +30,9 @@ export default function TabsLayout() {
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
-        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.border, minHeight: 60 },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
-        tabBarItemStyle: { minHeight: 48 },
+        tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.border, minHeight: 60, paddingHorizontal: sidePadding },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginHorizontal: 0 },
+        tabBarItemStyle: { minHeight: 48, paddingHorizontal: 0 },
         tabBarIcon: ({ focused, color, size }) => {
           const [active, inactive] = ICONS[route.name] ?? ['circle', 'circle-outline'];
           return <Icon name={focused ? active : inactive} size={size} color={color as string} />;

@@ -22,6 +22,10 @@ jobs:
       - run: npm ci
       # lint and typecheck also read server/receipt-proxy, which has its own dependencies
       - run: npm ci --prefix server/receipt-proxy
+      - name: Audit production dependencies (high and critical fail the job)
+        run: |
+          npm audit --omit=dev --audit-level=high
+          npm audit --omit=dev --audit-level=high --prefix server/receipt-proxy
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test -- --ci
@@ -43,10 +47,12 @@ jobs:
         env:
           PW_CHANNEL: chromium
       - uses: actions/upload-artifact@v4
-        if: failure()
+        if: always()
         with:
           name: playwright-report
-          path: playwright-report
+          path: |
+            playwright-report
+            test-results/shots
           retention-days: 7
 
   receipt-proxy:
@@ -64,3 +70,25 @@ jobs:
           cache-dependency-path: server/receipt-proxy/package-lock.json
       - run: npm ci
       - run: npm test
+
+  docker:
+    name: Image build + docker compose up smoke test
+    runs-on: ubuntu-latest
+    needs: app
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d --build --wait --wait-timeout 300
+      - name: Open the app over HTTP
+        run: |
+          curl --fail --silent http://127.0.0.1:8083/healthz
+          curl --fail --silent http://127.0.0.1:8083/ | grep -q 'id="root"'
+          curl --fail --silent --head http://127.0.0.1:8083/ | grep -i 'cross-origin-opener-policy: same-origin'
+      - name: Image size and idle memory
+        run: |
+          sleep 10
+          docker image ls --format 'image {{.Repository}} {{.Size}}'
+          docker stats --no-stream --format 'memory {{.Name}} {{.MemUsage}}'
+      - if: failure()
+        run: docker compose logs --tail 50
+      - if: always()
+        run: docker compose down
