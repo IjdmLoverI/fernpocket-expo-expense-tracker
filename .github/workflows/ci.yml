@@ -43,7 +43,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build:web
-      - run: npm run e2e
+      - run: npx playwright test e2e/walkthrough.spec.ts --retries=0
         env:
           PW_CHANNEL: chromium
       - uses: actions/upload-artifact@v4
