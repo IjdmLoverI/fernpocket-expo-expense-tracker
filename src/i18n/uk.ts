@@ -34,7 +34,7 @@ export const uk: Strings = {
   tabs: {
     home: 'Головна',
     activity: 'Операції',
-    budgets: 'Бюджети',
+    budgets: 'Бюджет',
     // Short on purpose: five tab labels must fit a 320 px wide bar without being cut.
     insights: 'Звіти',
     settings: 'Опції',
