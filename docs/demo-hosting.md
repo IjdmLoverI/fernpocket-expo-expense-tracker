@@ -11,7 +11,7 @@ docker compose up -d --build
 
 - Address: `http://localhost:8083` (set `FERNPOCKET_PORT` to use another host port).
 - Health check: `GET /healthz` returns `ok`. The container also reports it to Docker.
-- Memory: the container is capped at 256 MB; it idles at roughly 30 to 40 MB.
+- Memory: the container is capped at 256 MB; it idled at 14.75 MiB when measured in CI. The image is 345 MB.
 - Put it behind HTTPS (Caddy, Nginx or a platform proxy). Browsers only give the page
   cross-origin isolation, which SQLite in WebAssembly needs, on HTTPS or `localhost`.
   The server already sends the `COOP`/`COEP` headers; the proxy must keep them.
