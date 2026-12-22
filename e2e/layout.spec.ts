@@ -64,7 +64,7 @@ async function findLayoutProblems(page: Page): Promise<string[]> {
         problems.push(`text cut off: ${describe(el)}`);
       }
     }
-    return problems;
+    return problems.slice(0, 3);
   });
 }
 
@@ -119,7 +119,7 @@ test('no broken layout in error, long-name and dialog states', async ({ page }) 
     await page.goto('/');
     await check('long wallet name (home)', width);
   }
-  expect(failures).toEqual([]);
+  expect(failures.length, `${failures.length} layout problems, first ones:\n${failures.slice(0, 25).join('\n')}`).toBe(0);
 });
 
 for (const lang of ['en-US', 'uk-UA'] as const) {
@@ -147,7 +147,7 @@ for (const lang of ['en-US', 'uk-UA'] as const) {
         }
       }
     }
-    expect(failures).toEqual([]);
+    expect(failures.length, `${failures.length} layout problems, first ones:\n${failures.slice(0, 25).join('\n')}`).toBe(0);
     });
   });
 }
