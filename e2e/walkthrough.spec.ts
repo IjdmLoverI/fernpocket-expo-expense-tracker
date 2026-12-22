@@ -23,17 +23,9 @@ for (const view of [
     // Edit it.
     await page.getByTestId('tab-activity').click();
     const row = page.getByRole('button', { name: /Weekly shop, -₴240\.00/ });
-    await row.waitFor();
-    for (let i = 0; i < 12; i++) {
-      const d = await row.evaluate((el) => {
-        const r = el.getBoundingClientRect();
-        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return `${el.contains(top)} row=${Math.round(r.top)}-${Math.round(r.bottom)} top=${top?.tagName}.${(top?.textContent ?? '').slice(0, 20)} ${top?.getAttribute('class')?.slice(0, 40)}`;
-      });
-      console.log(`DIAG t=${i * 500}ms ${d}`);
-      await page.waitForTimeout(500);
-    }
-    await row.click({ timeout: 8000 });
+    // The screen slides in; clicking a row that is still below the window scrolls the page instead.
+    await expect(row).toBeInViewport();
+    await row.click();
     await page.getByTestId('note-input').fill('Weekly shop and fruit');
     await page.getByTestId('save-transaction').click();
     await expect(page.getByRole('button', { name: /Weekly shop and fruit, -₴240\.00/ })).toBeVisible();
@@ -41,7 +33,9 @@ for (const view of [
 
     // Delete it (the web build asks with window.confirm).
     page.once('dialog', (dialog) => void dialog.accept());
-    await page.getByRole('button', { name: /Weekly shop and fruit/ }).click();
+    const edited = page.getByRole('button', { name: /Weekly shop and fruit/ });
+    await expect(edited).toBeInViewport();
+    await edited.click();
     await page.getByTestId('delete-transaction').click();
     await expect(page.getByRole('button', { name: /Weekly shop and fruit/ })).toHaveCount(0);
     await page.getByTestId('tab-home').click();
