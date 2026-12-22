@@ -1,24 +1,29 @@
 # Fernpocket
 
-Offline-first personal expense tracker for **iOS, Android and the web**, built with Expo SDK 58,
-Expo Router and SQLite. Wallets in several currencies, a calculator-style amount keypad,
-receipt scanning that prefills the form, monthly budgets with alerts, charts, recurring
-payments, CSV export, biometric lock, English and Ukrainian, light and dark themes.
+Fernpocket is an offline-first expense tracker for people who want their money data on their own
+device: wallets in several currencies, budgets with alerts, charts, receipt scanning, English and
+Ukrainian. One Expo app runs on iOS, Android and the web.
 
-> Portfolio demo. "Fernpocket" is a made-up brand; every shop, person and amount in the demo
-> data and sample receipts is fictional.
+> A personal portfolio project by Kyrylo Buchynskyi, not client work. "Fernpocket" is a made-up
+> brand; every shop, person and amount in the demo data and sample receipts is fictional.
 
-| Dashboard | Add expense | Receipt scan result |
-| --- | --- | --- |
-| ![Dashboard](docs/screenshots/dashboard.png) | ![Add expense](docs/screenshots/add-expense.png) | ![Receipt result](docs/screenshots/receipt-result.png) |
+![Dashboard](docs/screenshots/dashboard.png)
 
-| Budgets | Charts | Dark mode |
-| --- | --- | --- |
-| ![Budgets](docs/screenshots/budgets.png) | ![Insights](docs/screenshots/insights.png) | ![Dark mode](docs/screenshots/dark-dashboard.png) |
+## Try it
 
-More in [docs/screenshots](docs/screenshots): onboarding, activity, receipt scan, dark budgets
-and insights. They are taken by Playwright from the web export at a 390 × 844 phone viewport
-(`npm run screenshots`).
+You need only Docker. No Node, no accounts, no API keys.
+
+```bash
+docker compose up
+```
+
+Open <http://localhost:8083>. There is no login: tap **Skip**, then **Start** to get a demo
+ledger with three months of history, budgets and recurring payments. Your data stays in your
+browser (SQLite in WebAssembly). Another port: `FERNPOCKET_PORT=9000 docker compose up`.
+
+| Add expense | Receipt scan result | Budgets | Dark mode |
+| --- | --- | --- | --- |
+| ![Add expense](docs/screenshots/add-expense.png) | ![Receipt result](docs/screenshots/receipt-result.png) | ![Budgets](docs/screenshots/budgets.png) | ![Dark mode](docs/screenshots/dark-dashboard.png) |
 
 ## Features
 
@@ -92,78 +97,13 @@ server/receipt-proxy/   Node service that keeps LLM keys off the phone
 e2e/              Playwright specs against the web export
 ```
 
-## Run locally
+## Develop
 
-Requirements: Node 22.18+ (24 recommended).
+Details, native builds, environment variables and the optional receipt proxy are in
+[docs/development.md](docs/development.md). Public hosting notes: [docs/demo-hosting.md](docs/demo-hosting.md).
 
-```bash
-npm ci
-npm start            # Metro on :8082, then press i / a, or scan the QR code with a dev build
-npm run web          # dev server in the browser on :8083
-```
-
-Static web build, as used by the e2e tests:
-
-```bash
-npm run build:web    # expo export -> dist/
-npm run serve:web    # http://127.0.0.1:8083 with the COOP/COEP headers web SQLite needs
-```
-
-Receipt proxy (optional):
-
-```bash
-cd server/receipt-proxy
-npm ci
-npm start                                   # demo provider on :8787
-RECEIPT_PROVIDER=anthropic ANTHROPIC_API_KEY=... npm start
-```
-
-Then set `EXPO_PUBLIC_RECEIPT_API_URL=http://<your-LAN-IP>:8787` in `.env` and restart Metro.
-
-### Native builds
-
-`eas.json` has `development` (dev client, internal, iOS simulator), `preview` (internal APK)
-and `production` (store bundle, auto-incremented versions) profiles:
-
-```bash
-npx eas-cli build --profile preview --platform android
-```
-
-That needs an Expo account and, for iOS, an Apple developer account. A local Android APK
-needs `npx expo prebuild` plus the Android SDK 37, NDK 27 and Gradle 9 that React Native 0.88
-asks for; see [docs/builds.md](docs/builds.md).
-
-## Demo mode and real providers
-
-Everything works with no keys at all:
-
-| Area | Demo / default | Real provider |
-| --- | --- | --- |
-| Receipt extraction | Offline parser for the three bundled sample receipts; other photos are attached for manual entry | `EXPO_PUBLIC_RECEIPT_API_URL` → `server/receipt-proxy` with `RECEIPT_PROVIDER=anthropic` or `openai` |
-| Cloud sync | Off, data stays on the device | `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY` |
-| Notifications | Local only, no push server | (nothing else needed) |
-
-### Environment variables
-
-| Variable | Where | Purpose |
-| --- | --- | --- |
-| `EXPO_PUBLIC_RECEIPT_API_URL` | app | Base URL of the receipt service; empty = demo parser |
-| `EXPO_PUBLIC_RECEIPT_API_TOKEN` | app | Shared token for the proxy (not a provider key) |
-| `EXPO_PUBLIC_SUPABASE_URL` | app | Supabase project URL; empty = sync off |
-| `EXPO_PUBLIC_SUPABASE_ANON_KEY` | app | Supabase anon key (public; row level security protects data) |
-| `RECEIPT_PROVIDER` | proxy | `demo`, `anthropic` or `openai` |
-| `ANTHROPIC_API_KEY` | proxy | Anthropic key for Claude vision |
-| `OPENAI_API_KEY` | proxy | OpenAI key |
-| `LLM_MODEL` | proxy | Model override; defaults `claude-opus-5-5` / `gpt-5-mini` |
-| `PROXY_ACCESS_TOKEN` | proxy | Bearer token the app must send |
-| `PROXY_PORT` | proxy | Default 8787 |
-| `PROXY_ALLOWED_ORIGINS` | proxy | CORS allow-list for the web build |
-
-`EXPO_PUBLIC_*` values are compiled into the app, so provider keys only ever go to the proxy.
-The Anthropic provider uses structured output, so the answer always matches the receipt
-schema, and opts into server-side refusal fallbacks (`fallbacks: "default"`). For
-high-volume scanning, `LLM_MODEL=claude-haiku-5-5` is a faster, much cheaper option than the
-default Opus model.
+Everything works with no keys. Receipt scanning uses an offline parser for the bundled sample
+receipts; cloud sync and the LLM receipt proxy are off unless you configure them.
 
 ## Tests
 
@@ -175,9 +115,8 @@ npm run build:web && npm run e2e     # Playwright on the web export, phone viewp
 cd server/receipt-proxy && npm test  # node:test, SDK clients stubbed
 ```
 
-Latest local run: lint, typecheck and proxy typecheck exit 0; Jest 128 tests in 14 suites
-(115 unit, 13 component); proxy 16 tests; Playwright 4 e2e tests plus the screenshot run, all
-green.
+CI runs lint, types, Jest, the proxy tests, Playwright (including a layout check at ten window
+widths from 320 to 1920 px) and a `docker compose up` smoke test on every pull request.
 
 - **Unit**: money math and currency rounding, dates, budgets and alert thresholds, recurrence
   rules (month ends, leap years, catch-up caps), CSV (escaping, formula injection, BOM),

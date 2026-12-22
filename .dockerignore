@@ -1,0 +1,13 @@
+node_modules
+dist
+.expo
+.git
+.github
+coverage
+test-results
+playwright-report
+server/*/node_modules
+docs/screenshots
+.env
+.env.*
+!.env.example
