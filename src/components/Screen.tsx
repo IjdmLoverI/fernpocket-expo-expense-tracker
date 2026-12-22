@@ -64,7 +64,7 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   fill: { flex: 1 },
   content: { paddingHorizontal: spacing.lg, paddingTop: spacing.md },
-  column: { width: '100%', maxWidth: 640, alignSelf: 'center' },
+  column: { width: '100%', minWidth: 700, maxWidth: 640, alignSelf: 'center' },
   header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: spacing.md, marginBottom: spacing.md },
   title: { flex: 1 },
   footer: { paddingHorizontal: spacing.lg, paddingTop: spacing.md, borderTopWidth: StyleSheet.hairlineWidth },
