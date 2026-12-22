@@ -24,16 +24,14 @@ for (const view of [
     await page.getByTestId('tab-activity').click();
     const row = page.getByRole('button', { name: /Weekly shop, -₴240\.00/ });
     await row.waitFor();
-    await page.waitForTimeout(5000);
-    const diag = await row.evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-      const chain: string[] = [];
-      for (let n: Element | null = top; n && chain.length < 8; n = n.parentElement) chain.push(`${n.tagName}.${(n.getAttribute('class') ?? '').slice(0, 60)} ${JSON.stringify(n.getBoundingClientRect())} pe=${getComputedStyle(n).pointerEvents}`);
-      return chain.join('\n');
+    const rects = await page.evaluate(() => {
+      const toast = Array.from(document.querySelectorAll('div')).find((d) => d.children.length === 0 && d.textContent === 'Saved');
+      const t = toast?.getBoundingClientRect();
+      return JSON.stringify({ toast: t && [t.left, t.top, t.right, t.bottom], vh: innerHeight });
     });
-    console.log('DIAG\n' + diag);
-    await row.click({ timeout: 5000 });
+    console.log('DIAG ' + rects);
+    await shot('1b-after-save');
+    await row.click({ timeout: 8000 });
     await page.getByTestId('note-input').fill('Weekly shop and fruit');
     await page.getByTestId('save-transaction').click();
     await expect(page.getByRole('button', { name: /Weekly shop and fruit, -₴240\.00/ })).toBeVisible();
