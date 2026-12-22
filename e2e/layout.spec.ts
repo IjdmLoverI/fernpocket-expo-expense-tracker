@@ -82,6 +82,11 @@ for (const lang of ['en-US', 'uk-UA'] as const) {
         for (const route of ROUTES) {
           await page.goto(route);
           await page.waitForTimeout(350);
+          // The ledger must still be there after a reload, otherwise the check would only see onboarding.
+          await expect(page.getByTestId('onboarding-skip')).toHaveCount(0);
+          if (height === 900 && [600, 962, 1920].includes(width) && ['/', '/budgets', '/transaction/new'].includes(route)) {
+            await page.screenshot({ path: `test-results/shots/${lang}-${width}-${route.replace(/\W+/g, '_')}.png` });
+          }
           const problems = await findLayoutProblems(page);
           for (const problem of problems) failures.push(`${width}x${height} ${route}: ${problem}`);
         }
