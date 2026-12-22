@@ -6,6 +6,8 @@ import { onboardWithDemo } from './helpers';
  * page content is not squeezed into a small scrolling box. Runs on every main screen, in a tall
  * and a short (700 px) window, in English and Ukrainian.
  */
+test.use({ actionTimeout: 15_000 });
+
 const WIDTHS = [320, 390, 600, 768, 900, 962, 1024, 1100, 1366, 1920];
 const HEIGHTS = [900, 700];
 
@@ -90,7 +92,7 @@ async function findAlignmentProblems(page: Page): Promise<string[]> {
 test('no broken layout in error, long-name and dialog states', async ({ page }) => {
   test.setTimeout(10 * 60_000);
   const long = 'Wholesale-Supermarket-'.repeat(8);
-  await page.setViewportSize({ width: 390, height: 700 });
+  await page.setViewportSize({ width: 1366, height: 700 });
   await onboardWithDemo(page);
   const failures: string[] = [];
   const check = async (label: string, width: number) => {
@@ -127,7 +129,7 @@ for (const lang of ['en-US', 'uk-UA'] as const) {
     test.use({ locale: lang });
     test('no broken layout at any window size', async ({ page }) => {
     test.setTimeout(10 * 60_000);
-    await page.setViewportSize({ width: 390, height: 900 });
+    await page.setViewportSize({ width: 1366, height: 900 });
     await onboardWithDemo(page);
     const failures: string[] = [];
     for (const height of HEIGHTS) {
