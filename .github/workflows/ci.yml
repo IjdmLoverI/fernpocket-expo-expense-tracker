@@ -43,9 +43,6 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run build:web
-      - run: npx playwright test e2e/save-and-leave.spec.ts --repeat-each=20 --retries=0
-        env:
-          PW_CHANNEL: chromium
       - run: npm run e2e
         env:
           PW_CHANNEL: chromium

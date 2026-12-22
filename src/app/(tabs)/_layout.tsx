@@ -31,8 +31,8 @@ export default function TabsLayout() {
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
         tabBarStyle: { backgroundColor: colors.tabBar, borderTopColor: colors.border, minHeight: 60, paddingHorizontal: sidePadding },
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
-        tabBarItemStyle: { minHeight: 48 },
+        tabBarLabelStyle: { fontSize: 11, fontWeight: '600', marginHorizontal: 0 },
+        tabBarItemStyle: { minHeight: 48, paddingHorizontal: 0 },
         tabBarIcon: ({ focused, color, size }) => {
           const [active, inactive] = ICONS[route.name] ?? ['circle', 'circle-outline'];
           return <Icon name={focused ? active : inactive} size={size} color={color as string} />;
