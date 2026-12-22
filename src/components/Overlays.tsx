@@ -78,7 +78,7 @@ export function ToastHost() {
   const toasts = useToasts((state) => state.toasts);
   const insets = useSafeAreaInsets();
   return (
-    <View pointerEvents="box-none" style={[styles.toastHost, { bottom: insets.bottom + 84 }]}>
+    <View pointerEvents="box-none" style={[styles.toastHost, { bottom: insets.bottom + 84 + 72 }]}>
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} />
       ))}

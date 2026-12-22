@@ -44,7 +44,7 @@ for (const view of [
     // Switch the language to Ukrainian.
     await page.getByTestId('tab-settings').click();
     await page.getByRole('radio', { name: 'Українська' }).click();
-    await expect(page.getByTestId('tab-settings')).toContainText('Налаштування');
+    await expect(page.getByTestId('tab-settings')).toContainText('Опції');
     await shot('3-settings-uk');
   });
 }

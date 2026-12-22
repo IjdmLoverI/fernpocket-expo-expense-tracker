@@ -49,7 +49,7 @@ describe('scripts/serve-web.mjs', () => {
   });
 
   it('refuses a sibling folder whose name starts with the served folder name', async () => {
-    const res = await send('GET', '/../dist-evil/secret.txt');
+    const res = await send('GET', '/..%2Fdist-evil%2Fsecret.txt');
     expect(res.status).toBe(403);
     expect(res.body).not.toContain('SECRET');
   });

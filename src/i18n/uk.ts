@@ -35,8 +35,9 @@ export const uk: Strings = {
     home: 'Головна',
     activity: 'Операції',
     budgets: 'Бюджети',
-    insights: 'Аналітика',
-    settings: 'Налаштування',
+    // Short on purpose: five tab labels must fit a 320 px wide bar without being cut.
+    insights: 'Звіти',
+    settings: 'Опції',
   },
   onboarding: {
     slides: [

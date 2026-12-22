@@ -61,6 +61,10 @@ async function findLayoutProblems(page: Page): Promise<string[]> {
           problems.push(`small scroll box: ${describe(el)} (${Math.round(rect.width)}x${Math.round(rect.height)})`);
         }
       }
+      // A tab bar label shortened with "…".
+      if (el.closest('[role="tab"]') && el.children.length === 0 && (el.textContent ?? '').trim() && el.scrollWidth > el.clientWidth + 1) {
+        problems.push(`tab label cut off: ${describe(el)}`);
+      }
       // Text cut off by its own box.
       if (el.children.length === 0 && (el.textContent ?? '').trim() && style.overflow === 'hidden' && style.textOverflow !== 'ellipsis' && el.scrollWidth > el.clientWidth + 2 && style.whiteSpace === 'nowrap') {
         problems.push(`text cut off: ${describe(el)}`);
