@@ -68,6 +68,60 @@ async function findLayoutProblems(page: Page): Promise<string[]> {
   });
 }
 
+/** On wide windows the tab bar buttons and the add button must sit under the centred 640 px column. */
+async function findAlignmentProblems(page: Page): Promise<string[]> {
+  return page.evaluate(() => {
+    const vw = document.documentElement.clientWidth;
+    if (vw < 700) return [];
+    const left = (vw - 640) / 2 - 2;
+    const right = (vw + 640) / 2 + 2;
+    const problems: string[] = [];
+    for (const id of ['tab-home', 'tab-settings', 'fab-add']) {
+      const el = document.querySelector(`[data-testid="${id}"]`);
+      if (!el) continue;
+      const rect = el.getBoundingClientRect();
+      if (rect.left < left || rect.right > right) problems.push(`${id} is outside the content column (${Math.round(rect.left)}..${Math.round(rect.right)} of ${vw})`);
+    }
+    return problems;
+  });
+}
+
+/** Screens in states other than the plain demo data: errors, long text, open dialogs. */
+test('no broken layout in error, long-name and dialog states', async ({ page }) => {
+  test.setTimeout(10 * 60_000);
+  const long = 'Wholesale-Supermarket-'.repeat(8);
+  await page.setViewportSize({ width: 390, height: 700 });
+  await onboardWithDemo(page);
+  const failures: string[] = [];
+  const check = async (label: string, width: number) => {
+    await page.waitForTimeout(300);
+    for (const problem of await findLayoutProblems(page)) failures.push(`${width}px ${label}: ${problem}`);
+  };
+  for (const width of [320, 390, 768, 1920]) {
+    await page.setViewportSize({ width, height: 700 });
+    // Error state: saving an empty expense.
+    await page.goto('/transaction/new');
+    await page.getByTestId('save-transaction').click();
+    await expect(page.getByText('Enter an amount above zero')).toBeVisible();
+    await check('empty expense errors', width);
+    // Long note without spaces, and the date dialog open.
+    await page.getByTestId('note-input').fill(long);
+    await check('long note', width);
+    await page.getByRole('button', { name: /^Pick a date/ }).click();
+    await check('date dialog', width);
+    await page.keyboard.press('Escape');
+    // Long wallet name on the wallet list and the dashboard.
+    await page.goto('/wallets/new');
+    await page.getByTestId('wallet-name').fill(long);
+    await page.getByTestId('save-wallet').click();
+    await page.goto('/wallets');
+    await check('long wallet name (wallets)', width);
+    await page.goto('/');
+    await check('long wallet name (home)', width);
+  }
+  expect(failures).toEqual([]);
+});
+
 for (const lang of ['en-US', 'uk-UA'] as const) {
   test.describe(lang, () => {
     test.use({ locale: lang });
@@ -88,6 +142,7 @@ for (const lang of ['en-US', 'uk-UA'] as const) {
             await page.screenshot({ path: `test-results/shots/${lang}-${width}-${route.replace(/\W+/g, '_')}.png` });
           }
           const problems = await findLayoutProblems(page);
+          if (route === '/') problems.push(...(await findAlignmentProblems(page)));
           for (const problem of problems) failures.push(`${width}x${height} ${route}: ${problem}`);
         }
       }

@@ -22,6 +22,10 @@ jobs:
       - run: npm ci
       # lint and typecheck also read server/receipt-proxy, which has its own dependencies
       - run: npm ci --prefix server/receipt-proxy
+      - name: Audit production dependencies (high and critical fail the job)
+        run: |
+          npm audit --omit=dev --audit-level=high
+          npm audit --omit=dev --audit-level=high --prefix server/receipt-proxy
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test -- --ci
@@ -79,7 +83,11 @@ jobs:
           curl --fail --silent http://127.0.0.1:8083/healthz
           curl --fail --silent http://127.0.0.1:8083/ | grep -q 'id="root"'
           curl --fail --silent --head http://127.0.0.1:8083/ | grep -i 'cross-origin-opener-policy: same-origin'
-      - run: docker image ls --format '{{.Repository}} {{.Size}}'
+      - name: Image size and idle memory
+        run: |
+          sleep 10
+          docker image ls --format 'image {{.Repository}} {{.Size}}'
+          docker stats --no-stream --format 'memory {{.Name}} {{.MemUsage}}'
       - if: failure()
         run: docker compose logs --tail 50
       - if: always()

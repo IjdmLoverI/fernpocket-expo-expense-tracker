@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +15,9 @@ const AnimatedPressable = Animated.createAnimatedComponent(Pressable);
 export function Fab({ label, onPress, icon = 'plus', testID }: { label: string; onPress: () => void; icon?: IconName; testID?: string }) {
   const { colors } = useTheme();
   const press = usePressScale(0.92);
+  const { width } = useWindowDimensions();
+  // Stay inside the centred 640 px content column on wide windows.
+  const right = Math.max(spacing.lg, (width - 640) / 2);
   return (
     <AnimatedPressable
       accessibilityRole="button"
@@ -23,7 +26,7 @@ export function Fab({ label, onPress, icon = 'plus', testID }: { label: string; 
       onPress={onPress}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
-      style={[styles.fab, { backgroundColor: colors.primary, shadowColor: '#000' }, press.style]}
+      style={[styles.fab, { right, backgroundColor: colors.primary, shadowColor: '#000' }, press.style]}
     >
       <Icon name={icon} size={28} color={colors.onPrimary} />
     </AnimatedPressable>
