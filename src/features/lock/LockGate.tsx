@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { AppText } from '@/components/AppText';
 import { Button } from '@/components/Button';
 import { useSettings } from '@/state/settings';
+import { useToasts } from '@/state/toast';
 import { spacing } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 import { authenticate } from './biometrics';
@@ -48,6 +49,8 @@ function Lock({ lockedAtStart, onStarted }: { lockedAtStart: boolean; onStarted:
     if (state === 'active' && backgroundedAt.current !== null) {
       if (Date.now() - backgroundedAt.current > GRACE_MS) {
         setLocked(true);
+        // On iOS toasts are drawn above this screen and may show amounts.
+        useToasts.setState({ toasts: [] });
         void unlock();
       }
       backgroundedAt.current = null;
