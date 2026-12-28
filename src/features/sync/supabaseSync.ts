@@ -54,8 +54,8 @@ export interface SupabaseSyncOptions {
 
 /**
  * Last-write-wins sync over Supabase's REST API (PostgREST). Local rows changed since the
- * last push are upserted; remote rows newer than the last pull are merged in only when they
- * are newer than the local copy. Deletes travel as tombstones in deleted_at.
+ * last push are upserted; remote rows are read in the order the server
+ * received them (sync_seq) and merged in only when they are newer than the local copy. Deletes travel as tombstones in deleted_at.
  */
 export function createSupabaseSync(options: SupabaseSyncOptions): SyncAdapter {
   const { db, url, anonKey, getAccessToken, fetchImpl = fetch, now = () => new Date(), pageSize = 500 } = options;
@@ -74,14 +74,14 @@ export function createSupabaseSync(options: SupabaseSyncOptions): SyncAdapter {
 
   async function state(table: string) {
     return (
-      (await db.first<{ last_pulled_at: string | null; last_pushed_at: string | null }>(
-        'SELECT last_pulled_at, last_pushed_at FROM sync_state WHERE table_name = ?',
+      (await db.first<{ last_pulled_seq: number | null; last_pushed_at: string | null }>(
+        'SELECT last_pulled_seq, last_pushed_at FROM sync_state WHERE table_name = ?',
         [table],
-      )) ?? { last_pulled_at: null, last_pushed_at: null }
+      )) ?? { last_pulled_seq: null, last_pushed_at: null }
     );
   }
 
-  async function saveState(table: string, field: 'last_pulled_at' | 'last_pushed_at', value: string) {
+  async function saveState(table: string, field: 'last_pulled_seq' | 'last_pushed_at', value: SqlValue) {
     await db.run(
       `INSERT INTO sync_state (table_name, ${field}) VALUES (?, ?) ON CONFLICT (table_name) DO UPDATE SET ${field} = excluded.${field}`,
       [table, value],
@@ -107,12 +107,13 @@ export function createSupabaseSync(options: SupabaseSyncOptions): SyncAdapter {
   }
 
   async function pull(table: string, columns: readonly string[]): Promise<number> {
-    const { last_pulled_at } = await state(table);
-    let cursor = last_pulled_at;
+    let cursor = (await state(table)).last_pulled_seq ?? 0;
     let pulled = 0;
     for (;;) {
-      const filter = cursor ? `&updated_at=gt.${encodeURIComponent(cursor)}` : '';
-      const response = await request(`${table}?select=${columns.join(',')}&order=updated_at.asc&limit=${pageSize}${filter}`, { method: 'GET' });
+      const response = await request(
+        `${table}?select=${columns.join(',')},sync_seq&order=sync_seq.asc&limit=${pageSize}&sync_seq=gt.${cursor}`,
+        { method: 'GET' },
+      );
       const rows = (await response.json()) as Row[];
       for (const row of rows) {
         const values = columns.map((column) => row[column] ?? null);
@@ -124,10 +125,10 @@ export function createSupabaseSync(options: SupabaseSyncOptions): SyncAdapter {
         );
         pulled += result.changes;
       }
-      if (rows.length > 0) cursor = String(rows[rows.length - 1].updated_at);
+      if (rows.length > 0) cursor = Number(rows[rows.length - 1].sync_seq);
       if (rows.length < pageSize) break;
     }
-    if (cursor) await saveState(table, 'last_pulled_at', cursor);
+    if (cursor > 0) await saveState(table, 'last_pulled_seq', cursor);
     return pulled;
   }
 

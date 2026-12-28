@@ -5,10 +5,15 @@ import { ProviderError, type ReceiptProvider } from './providers/types.ts';
 
 export interface AppOptions {
   provider: ReceiptProvider;
-  /** Shared secret the app sends as a bearer token. Empty disables the check (local development only). */
+  /** Shared token the app sends as a bearer token. Empty disables the check (demo provider only). */
   accessToken: string;
   allowedOrigins: readonly string[];
   maxBodyBytes: number;
+  /** Extract requests from one address per minute, counted before the token check. */
+  maxPerMinute: number;
+  /** Provider calls per UTC day, all clients together. */
+  maxPerDay: number;
+  now?: () => number;
   log?: (message: string) => void;
 }
 
@@ -44,13 +49,32 @@ function tokenMatches(header: string | undefined, expected: string): boolean {
   return given.length === wanted.length && timingSafeEqual(given, wanted);
 }
 
+/** Counts per key in fixed windows; all counters are dropped when a new window starts. */
+function createLimiter(max: number, windowMs: number, now: () => number) {
+  const counts = new Map<string, number>();
+  let current = 0;
+  return function take(key: string): boolean {
+    const window = Math.floor(now() / windowMs);
+    if (window !== current) {
+      counts.clear();
+      current = window;
+    }
+    const used = counts.get(key) ?? 0;
+    if (used >= max) return false;
+    counts.set(key, used + 1);
+    return true;
+  };
+}
+
 function send(res: ServerResponse, status: number, body: unknown) {
   res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(JSON.stringify(body));
 }
 
 export function createHandler(options: AppOptions) {
-  const { provider, accessToken, allowedOrigins, maxBodyBytes, log = () => undefined } = options;
+  const { provider, accessToken, allowedOrigins, maxBodyBytes, maxPerMinute, maxPerDay, now = Date.now, log = () => undefined } = options;
+  const takeMinute = createLimiter(maxPerMinute, 60_000, now);
+  const takeDay = createLimiter(maxPerDay, 86_400_000, now);
 
   return async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const origin = req.headers.origin;
@@ -73,6 +97,7 @@ export function createHandler(options: AppOptions) {
       }
       if (url.pathname !== '/v1/receipts/extract') throw new HttpError(404, 'Not found');
       if (req.method !== 'POST') throw new HttpError(405, 'Use POST');
+      if (!takeMinute(req.socket.remoteAddress ?? '')) throw new HttpError(429, 'Too many requests, try again in a minute');
       if (accessToken && !tokenMatches(req.headers.authorization, accessToken)) throw new HttpError(401, 'Missing or wrong access token');
 
       let json: unknown;
@@ -84,6 +109,7 @@ export function createHandler(options: AppOptions) {
       }
       const parsed = extractRequestSchema.safeParse(json);
       if (!parsed.success) throw new HttpError(400, parsed.error.issues.map((issue) => issue.message).join('; '));
+      if (!takeDay('all')) throw new HttpError(429, 'The daily limit of receipts is used up');
 
       const started = Date.now();
       const receipt = await provider.extract(parsed.data);

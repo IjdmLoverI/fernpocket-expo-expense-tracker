@@ -13,6 +13,7 @@ export const keys = {
   wallet: (id: string) => [LEDGER, 'wallet', id] as const,
   categories: (kind?: TransactionKind) => [LEDGER, 'categories', kind ?? 'all'] as const,
   transactions: (filter: TransactionFilter) => [LEDGER, 'transactions', filter] as const,
+  transactionCount: (filter: TransactionFilter) => [LEDGER, 'transactionCount', filter] as const,
   transaction: (id: string) => [LEDGER, 'transaction', id] as const,
   budgets: (month: MonthKey) => [LEDGER, 'budgets', month] as const,
   budget: (id: string) => [LEDGER, 'budget', id] as const,
@@ -51,6 +52,11 @@ export function useCategories(kind?: TransactionKind) {
 export function useTransactions(filter: TransactionFilter) {
   const { repos } = useServices();
   return useQuery({ queryKey: keys.transactions(filter), queryFn: () => repos.transactions.list(filter), placeholderData: (previous) => previous });
+}
+
+export function useTransactionCount(filter: TransactionFilter) {
+  const { repos } = useServices();
+  return useQuery({ queryKey: keys.transactionCount(filter), queryFn: () => repos.transactions.count(filter), placeholderData: (previous) => previous });
 }
 
 export function useTransaction(id: string | undefined) {

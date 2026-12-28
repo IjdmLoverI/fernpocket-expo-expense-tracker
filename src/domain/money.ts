@@ -46,18 +46,6 @@ function assertSafe(value: number): number {
   return value;
 }
 
-export function addMinor(a: number, b: number): number {
-  return assertSafe(assertSafe(a) + assertSafe(b));
-}
-
-export function subtractMinor(a: number, b: number): number {
-  return assertSafe(assertSafe(a) - assertSafe(b));
-}
-
-export function sumMinor(values: readonly number[]): number {
-  return values.reduce<number>((total, value) => addMinor(total, value), 0);
-}
-
 const AMOUNT_PATTERN = /^([+-])?(\d*)(?:[.,](\d*))?$/;
 
 /**
@@ -95,29 +83,6 @@ export function toDecimalString(minor: number, currency: CurrencyCode): string {
 }
 
 /**
- * Re-expresses an amount in another currency's minor units with a decimal rate
- * given as a string ("41.25"), rounding half away from zero to the target exponent.
- */
-export function convertMinor(minor: number, from: CurrencyCode, to: CurrencyCode, rate: string): number {
-  const match = /^(\d+)(?:\.(\d+))?$/.exec(rate.trim());
-  if (!match) throw new Error(`Invalid rate: ${rate}`);
-  const rateScale = (match[2] ?? '').length;
-  const rateInt = BigInt(`${match[1]}${match[2] ?? ''}`);
-  const shift = currencyExponent(to) - currencyExponent(from) - rateScale;
-
-  let numerator = BigInt(Math.abs(minor)) * rateInt;
-  let denominator = BigInt(1);
-  if (shift >= 0) numerator *= BigInt(10) ** BigInt(shift);
-  else denominator = BigInt(10) ** BigInt(-shift);
-
-  const quotient = numerator / denominator;
-  const remainder = numerator % denominator;
-  const rounded = remainder * BigInt(2) >= denominator ? quotient + BigInt(1) : quotient;
-  const result = Number(rounded) * (minor < 0 ? -1 : 1);
-  return assertSafe(result + 0);
-}
-
-/**
  * Splits an amount into `parts` integer shares that add up exactly (largest remainder).
  * Earlier shares receive the leftover units: 1000 / 3 -> [334, 333, 333].
  */
@@ -129,31 +94,6 @@ export function splitEvenly(minor: number, parts: number): number[] {
   const base = Math.floor(absolute / parts);
   const leftover = absolute - base * parts;
   return Array.from({ length: parts }, (_, index) => (base + (index < leftover ? 1 : 0)) * sign + 0);
-}
-
-/** Splits by integer weights with the largest remainder method; shares always sum to `minor`. */
-export function allocate(minor: number, weights: readonly number[]): number[] {
-  if (weights.length === 0) return [];
-  if (weights.some((weight) => weight < 0 || !Number.isFinite(weight))) {
-    throw new Error('weights must be non-negative numbers');
-  }
-  const total = weights.reduce((sum, weight) => sum + weight, 0);
-  if (total === 0) return splitEvenly(minor, weights.length);
-
-  const sign = minor < 0 ? -1 : 1;
-  const absolute = Math.abs(minor);
-  const raw = weights.map((weight) => (absolute * weight) / total);
-  const shares = raw.map((value) => Math.floor(value));
-  let leftover = absolute - shares.reduce((sum, value) => sum + value, 0);
-  const order = raw
-    .map((value, index) => ({ index, fraction: value - Math.floor(value) }))
-    .sort((a, b) => b.fraction - a.fraction || a.index - b.index);
-  for (const { index } of order) {
-    if (leftover <= 0) break;
-    shares[index] += 1;
-    leftover -= 1;
-  }
-  return shares.map((share) => share * sign + 0);
 }
 
 /** Ratio of part to whole, 0 when the whole is not positive. Not clamped, so overspending shows as > 1. */

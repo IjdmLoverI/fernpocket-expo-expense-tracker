@@ -126,6 +126,11 @@ export const MIGRATIONS: readonly Migration[] = [
       CREATE INDEX idx_transactions_updated ON transactions (updated_at);
     `,
   },
+  {
+    version: 4,
+    name: 'sync cursor from the server',
+    sql: 'ALTER TABLE sync_state ADD COLUMN last_pulled_seq INTEGER;',
+  },
 ];
 
 export const LATEST_VERSION = MIGRATIONS[MIGRATIONS.length - 1].version;

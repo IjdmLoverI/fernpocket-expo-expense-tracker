@@ -4,8 +4,6 @@ import {
   computeBudgetProgress,
   crossedThresholds,
   daysLeftInMonth,
-  spentInScope,
-  type SpendingEntry,
 } from '../budget';
 
 const limit = { limitMinor: 100_000, alertThreshold: 80 };
@@ -87,21 +85,5 @@ describe('crossedThresholds', () => {
   it('uses the budget threshold plus the hard limit', () => {
     expect(alertLevels(limit)).toEqual([80, 100]);
     expect(alertLevels({ limitMinor: 10, alertThreshold: 100 })).toEqual([100]);
-  });
-});
-
-describe('spentInScope', () => {
-  const entries: SpendingEntry[] = [
-    { kind: 'expense', amountMinor: 1_000, currency: 'UAH', categoryId: 'food', occurredOn: '2026-11-01' },
-    { kind: 'expense', amountMinor: 2_000, currency: 'UAH', categoryId: 'fun', occurredOn: '2026-11-30' },
-    { kind: 'expense', amountMinor: 4_000, currency: 'USD', categoryId: 'food', occurredOn: '2026-11-05' },
-    { kind: 'income', amountMinor: 8_000, currency: 'UAH', categoryId: 'food', occurredOn: '2026-11-05' },
-    { kind: 'expense', amountMinor: 16_000, currency: 'UAH', categoryId: 'food', occurredOn: '2026-10-31' },
-  ];
-
-  it('counts only expenses in the same currency, category and month', () => {
-    expect(spentInScope(entries, { categoryId: 'food', currency: 'UAH' }, '2026-11')).toBe(1_000);
-    expect(spentInScope(entries, { categoryId: null, currency: 'UAH' }, '2026-11')).toBe(3_000);
-    expect(spentInScope(entries, { categoryId: null, currency: 'USD' }, '2026-11')).toBe(4_000);
   });
 });

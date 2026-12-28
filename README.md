@@ -51,8 +51,8 @@ browser (SQLite in WebAssembly). Another port: `FERNPOCKET_PORT=9000 docker comp
 - **Biometric app lock** with `expo-local-authentication` (Face ID, fingerprint or device
   passcode), re-locking after 30 s in the background. Hidden on the web.
 - **Local notifications** for budget alerts and an optional daily reminder.
-- **Optional cloud sync** to Supabase over its REST API, off by default. See
-  [docs/sync.md](docs/sync.md).
+- **Sync adapter for Supabase** over its REST API, off by default. It needs a sign-in screen,
+  which is not included. See [docs/sync.md](docs/sync.md).
 - **Accessibility**: roles, labels and states on every control, 44/48 pt touch targets,
   Dynamic Type, WCAG AA colours, axe checks in the e2e suite.
 - **Web**: the same app runs in the browser (SQLite in WebAssembly) for demos.
@@ -75,8 +75,8 @@ flowchart LR
   Y -.->|optional| SB["Supabase"]
 ```
 
-- Money is always an **integer number of minor units**; conversions go through string
-  arithmetic with ISO 4217 exponents and half-away-from-zero rounding.
+- Money is always an **integer number of minor units**; amounts are parsed with string
+  arithmetic, ISO 4217 exponents and half-away-from-zero rounding.
 - SQL migrations are an append-only list tracked with `PRAGMA user_version`; every row has
   `updated_at` and a `deleted_at` tombstone.
 - Interactions use Reanimated (press feedback, progress bars, scan animation, toasts) and
@@ -103,7 +103,7 @@ Details, native builds, environment variables and the optional receipt proxy are
 [docs/development.md](docs/development.md). Public hosting notes: [docs/demo-hosting.md](docs/demo-hosting.md).
 
 Everything works with no keys. Receipt scanning uses an offline parser for the bundled sample
-receipts; cloud sync and the LLM receipt proxy are off unless you configure them.
+receipts; the sync adapter and the LLM receipt proxy are off unless you configure them.
 
 ## Tests
 

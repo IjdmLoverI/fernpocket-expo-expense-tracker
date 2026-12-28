@@ -9,6 +9,7 @@ import { createDemoExtractor } from '@/features/receipts/extractors';
 import { offlineSync } from '@/features/sync/supabaseSync';
 import type { Notifier } from '@/features/notifications/notifier';
 import { initI18n } from '@/i18n';
+import { createMutationCache } from '@/state/queryClient';
 import { ServicesProvider, type AppServices } from '@/state/services';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { createNodeSqliteDriver, fixedClock, sequentialIds } from './nodeSqliteDriver';
@@ -32,7 +33,7 @@ const safeArea = { frame: { x: 0, y: 0, width: 390, height: 844 }, insets: { top
 
 export function Providers({ services, children }: { services?: AppServices; children: ReactNode }) {
   initI18n('en');
-  const [client] = useState(() => new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } }));
+  const [client] = useState(() => new QueryClient({ mutationCache: createMutationCache(), defaultOptions: { queries: { retry: false, gcTime: Infinity }, mutations: { retry: false } } }));
   const content = services ? <ServicesProvider services={services}>{children}</ServicesProvider> : children;
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>

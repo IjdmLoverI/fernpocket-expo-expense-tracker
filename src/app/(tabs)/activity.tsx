@@ -15,12 +15,14 @@ import { exportTransactionsCsv } from '@/features/export/exportCsv';
 import { SwipeToDelete } from '@/features/transactions/SwipeToDelete';
 import { TransactionRow } from '@/features/transactions/TransactionRow';
 import { useFormat } from '@/hooks/useFormat';
-import { useCategories, useCurrentMonth, useDeleteTransaction, useRestoreTransaction, useTransactions, useWallets } from '@/state/queries';
+import { useCategories, useCurrentMonth, useDeleteTransaction, useRestoreTransaction, useTransactionCount, useTransactions, useWallets } from '@/state/queries';
 import { useServices } from '@/state/services';
 import { showToast } from '@/state/toast';
 import { radius, spacing, touchTarget, typography } from '@/theme/tokens';
 import { useTheme } from '@/theme/ThemeProvider';
 import { Icon } from '@/components/Icon';
+
+const PAGE_SIZE = 500;
 
 interface Section {
   title: string;
@@ -43,6 +45,7 @@ export default function ActivityScreen() {
   const [walletId, setWalletId] = useState<string | undefined>();
   const [categoryIds, setCategoryIds] = useState<string[]>([]);
   const [month, setMonth] = useState<MonthKey | null>(currentMonth);
+  const [limit, setLimit] = useState(PAGE_SIZE);
   const [sheet, setSheet] = useState<'wallet' | 'category' | null>(null);
 
   const filter: TransactionFilter = useMemo(
@@ -57,7 +60,8 @@ export default function ActivityScreen() {
     [categoryIds, deferredSearch, kind, month, walletId],
   );
 
-  const transactions = useTransactions(filter);
+  const transactions = useTransactions({ ...filter, limit });
+  const count = useTransactionCount(filter).data ?? 0;
   const wallets = useWallets(true);
   const categories = useCategories();
   const remove = useDeleteTransaction();
@@ -92,7 +96,6 @@ export default function ActivityScreen() {
   };
 
   const walletName = wallets.data?.find((wallet) => wallet.id === walletId)?.name;
-  const count = transactions.data?.length ?? 0;
 
   const header = (
     <View style={styles.header}>
@@ -143,7 +146,11 @@ export default function ActivityScreen() {
   return (
     <View style={[styles.root, { backgroundColor: colors.background, paddingTop: insets.top }]}>
       <SectionList
+        testID="activity-list"
         sections={sections}
+        onEndReached={() => {
+          if ((transactions.data?.length ?? 0) >= limit) setLimit(limit + PAGE_SIZE);
+        }}
         keyExtractor={(item) => item.id}
         ListHeaderComponent={header}
         stickySectionHeadersEnabled={false}

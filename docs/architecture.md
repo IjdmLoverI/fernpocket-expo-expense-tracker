@@ -54,7 +54,8 @@ own transaction, with the version kept in `PRAGMA user_version`. Rows are never 
 deleted: `deleted_at` tombstones keep undo cheap and let the sync adapter ship deletes.
 
 **State.** Server-like data (the ledger) goes through TanStack Query. Every key starts
-with `'ledger'`, so a write invalidates all screens with one call and nothing goes stale.
+with `'ledger'`, so a write invalidates all screens with one call and nothing goes stale. A failed write shows one toast, raised by the
+mutation cache (`state/queryClient.ts`).
 Zustand holds UI state that is not in the ledger: settings (persisted into the same SQLite
 database through a custom `StateStorage`), toasts, and the scan result that the receipt
 screens hand to the transaction form.
@@ -74,9 +75,9 @@ providers switch on through environment variables (see `.env.example`).
 - **Budget alerts fire once.** Saving a transaction compares budget progress before and
   after, and each crossed level is claimed with `INSERT OR IGNORE` into `budget_alerts`
   before a notification goes out. Editing the same expense twice cannot spam the user.
-- **Recurring payments** are materialised on app start and after editing a rule, inside a
-  transaction that also advances the rule's watermark, so a crash cannot double-charge.
-  Monthly rules are computed from the start date every time: a rule on the 31st returns to
+- **Recurring payments** are materialised on app start, on returning to the app on a new day
+  and after editing a rule, inside a transaction that also advances the rule's watermark, so a
+  crash cannot double-charge. Monthly rules are computed from the start date every time: a rule on the 31st returns to
   the 31st after February.
 - **Web build.** The same code runs on react-native-web. expo-sqlite uses a WebAssembly
   SQLite in a worker there, which needs a cross-origin isolated page

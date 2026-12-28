@@ -1,13 +1,9 @@
 import {
-  addMinor,
-  allocate,
-  convertMinor,
   formatMoney,
   MoneyOverflowError,
   parseAmount,
   ratio,
   splitEvenly,
-  sumMinor,
   toDecimalString,
 } from '../money';
 
@@ -74,15 +70,9 @@ describe('toDecimalString', () => {
 });
 
 describe('arithmetic', () => {
-  it('adds and sums integers', () => {
-    expect(addMinor(1050, 250)).toBe(1300);
-    expect(sumMinor([10, 20, 30])).toBe(60);
-    expect(sumMinor([])).toBe(0);
-  });
-
   it('throws instead of silently losing precision', () => {
-    expect(() => addMinor(Number.MAX_SAFE_INTEGER, 1)).toThrow(MoneyOverflowError);
-    expect(() => sumMinor([0.5])).toThrow(MoneyOverflowError);
+    expect(() => toDecimalString(Number.MAX_SAFE_INTEGER + 1, 'USD')).toThrow(MoneyOverflowError);
+    expect(() => splitEvenly(0.5, 2)).toThrow(MoneyOverflowError);
   });
 
   it('splits evenly with the remainder going to the first shares', () => {
@@ -92,38 +82,10 @@ describe('arithmetic', () => {
     expect(() => splitEvenly(100, 0)).toThrow();
   });
 
-  it('allocates by weight and always sums to the original amount', () => {
-    const shares = allocate(10000, [1, 1, 1]);
-    expect(shares).toEqual([3334, 3333, 3333]);
-    expect(allocate(100, [70, 20, 10])).toEqual([70, 20, 10]);
-    expect(allocate(5, [1, 1])).toEqual([3, 2]);
-    expect(sumMinor(allocate(99999, [3, 5, 7, 11]))).toBe(99999);
-    expect(allocate(100, [0, 0])).toEqual([50, 50]);
-  });
-
   it('computes an unclamped ratio and guards a zero whole', () => {
     expect(ratio(50, 200)).toBe(0.25);
     expect(ratio(300, 200)).toBe(1.5);
     expect(ratio(10, 0)).toBe(0);
-  });
-});
-
-describe('convertMinor', () => {
-  it('converts between currencies with different exponents and rounds to the target', () => {
-    // 10.00 EUR at 45.123 UAH per EUR = 451.23 UAH
-    expect(convertMinor(1000, 'EUR', 'UAH', '45.123')).toBe(45123);
-    // 1000 JPY at 0.0064 USD per JPY = 6.40 USD
-    expect(convertMinor(1000, 'JPY', 'USD', '0.0064')).toBe(640);
-    // 1.00 USD at 149.5 JPY = 149.5 -> 150 JPY (half away from zero)
-    expect(convertMinor(100, 'USD', 'JPY', '149.5')).toBe(150);
-    expect(convertMinor(-100, 'USD', 'JPY', '149.5')).toBe(-150);
-    // 1.000 KWD at 3.25 USD = 3.25 USD
-    expect(convertMinor(1000, 'KWD', 'USD', '3.25')).toBe(325);
-  });
-
-  it('rejects malformed rates', () => {
-    expect(() => convertMinor(100, 'USD', 'EUR', '-1')).toThrow();
-    expect(() => convertMinor(100, 'USD', 'EUR', 'abc')).toThrow();
   });
 });
 
