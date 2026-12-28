@@ -29,7 +29,7 @@ export default function EditBudgetScreen() {
       defaultCurrency={mainCurrency}
       initial={budget.data}
       saving={save.isPending}
-      error={save.error instanceof DuplicateBudgetError ? t('budgets.duplicate') : save.error ? t('common.somethingWrong') : null}
+      error={save.error instanceof DuplicateBudgetError ? t('budgets.duplicate') : null}
       onSubmit={(input) => save.mutate(input, { onSuccess: () => router.back() })}
       onDelete={async () => {
         if (await confirmAction(t('common.delete'), t('budgets.deleteConfirm'), t('common.delete'), t('common.cancel'))) {

@@ -23,10 +23,12 @@ Receipt proxy (optional):
 cd server/receipt-proxy
 npm ci
 npm start                                   # demo provider on :8787
-RECEIPT_PROVIDER=anthropic ANTHROPIC_API_KEY=... npm start
+RECEIPT_PROVIDER=anthropic ANTHROPIC_API_KEY=... PROXY_ACCESS_TOKEN=... npm start
 ```
 
-Then set `EXPO_PUBLIC_RECEIPT_API_URL=http://<your-LAN-IP>:8787` in `.env` and restart Metro.
+Then set `EXPO_PUBLIC_RECEIPT_API_URL=http://localhost:8787` (and `EXPO_PUBLIC_RECEIPT_API_TOKEN`
+if you set a token) in `.env` and restart Metro. The proxy listens on this machine only; for a
+phone start it with `PROXY_HOST=0.0.0.0` and use `http://<your-LAN-IP>:8787`.
 
 ### Native builds
 
@@ -48,7 +50,7 @@ Everything works with no keys at all:
 | Area | Demo / default | Real provider |
 | --- | --- | --- |
 | Receipt extraction | Offline parser for the three bundled sample receipts; other photos are attached for manual entry | `EXPO_PUBLIC_RECEIPT_API_URL` → `server/receipt-proxy` with `RECEIPT_PROVIDER=anthropic` or `openai` |
-| Cloud sync | Off, data stays on the device | `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY` |
+| Cloud sync | Off, data stays on the device | `EXPO_PUBLIC_SUPABASE_URL` + `EXPO_PUBLIC_SUPABASE_ANON_KEY`, plus a sign-in screen that is not included |
 | Notifications | Local only, no push server | (nothing else needed) |
 
 ### Environment variables
@@ -56,15 +58,18 @@ Everything works with no keys at all:
 | Variable | Where | Purpose |
 | --- | --- | --- |
 | `EXPO_PUBLIC_RECEIPT_API_URL` | app | Base URL of the receipt service; empty = demo parser |
-| `EXPO_PUBLIC_RECEIPT_API_TOKEN` | app | Shared token for the proxy (not a provider key) |
+| `EXPO_PUBLIC_RECEIPT_API_TOKEN` | app | Token for the proxy; readable in the app bundle, so not a secret |
 | `EXPO_PUBLIC_SUPABASE_URL` | app | Supabase project URL; empty = sync off |
 | `EXPO_PUBLIC_SUPABASE_ANON_KEY` | app | Supabase anon key (public; row level security protects data) |
 | `RECEIPT_PROVIDER` | proxy | `demo`, `anthropic` or `openai` |
 | `ANTHROPIC_API_KEY` | proxy | Anthropic key for Claude vision |
 | `OPENAI_API_KEY` | proxy | OpenAI key |
 | `LLM_MODEL` | proxy | Model override; defaults `claude-opus-5-5` / `gpt-5-mini` |
-| `PROXY_ACCESS_TOKEN` | proxy | Bearer token the app must send |
+| `PROXY_ACCESS_TOKEN` | proxy | Bearer token the app must send; required for `anthropic` and `openai` |
+| `PROXY_HOST` | proxy | Default `127.0.0.1` |
 | `PROXY_PORT` | proxy | Default 8787 |
+| `PROXY_MAX_PER_MINUTE` | proxy | Requests per minute from one address, default 10 |
+| `PROXY_MAX_PER_DAY` | proxy | Receipts per day in total, default 200 |
 | `PROXY_ALLOWED_ORIGINS` | proxy | CORS allow-list for the web build |
 
 `EXPO_PUBLIC_*` values are compiled into the app, so provider keys only ever go to the proxy.

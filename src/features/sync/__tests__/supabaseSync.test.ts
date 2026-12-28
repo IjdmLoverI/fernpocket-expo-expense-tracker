@@ -4,9 +4,10 @@ import { createSupabaseSync, offlineSync } from '../supabaseSync';
 
 type Row = Record<string, unknown>;
 
-/** A tiny stand-in for PostgREST: upsert on POST, filtered and ordered reads on GET. */
+/** A tiny stand-in for PostgREST and the sync_seq trigger: upsert on POST, filtered and ordered reads on GET. */
 function fakeSupabase() {
   const tables = new Map<string, Map<string, Row>>();
+  let sequence = 0;
   const calls: { method: string; path: string; headers: Record<string, string> }[] = [];
 
   const fetchImpl = jest.fn(async (input: string | URL | Request, init?: RequestInit) => {
@@ -18,19 +19,23 @@ function fakeSupabase() {
     tables.set(table, rows);
 
     if (init?.method === 'POST') {
-      for (const row of JSON.parse(String(init.body)) as Row[]) rows.set(String(row.id), { ...row });
+      for (const row of JSON.parse(String(init.body)) as Row[]) rows.set(String(row.id), { ...row, sync_seq: (sequence += 1) });
       return new Response(null, { status: 201 });
     }
-    const after = url.searchParams.get('updated_at')?.replace(/^gt\./, '');
+    const order = url.searchParams.get('order')!.replace(/\.asc$/, '');
+    const after = url.searchParams.get(order)?.replace(/^gt\./, '');
+    const compare = (a: unknown, b: unknown) => String(a).localeCompare(String(b), 'en', { numeric: true });
     const limit = Number(url.searchParams.get('limit') ?? 1000);
     const result = [...rows.values()]
-      .filter((row) => !after || String(row.updated_at) > after)
-      .sort((a, b) => String(a.updated_at).localeCompare(String(b.updated_at)))
+      .filter((row) => !after || compare(row[order], after) > 0)
+      .sort((a, b) => compare(a[order], b[order]))
       .slice(0, limit);
     return new Response(JSON.stringify(result), { status: 200, headers: { 'Content-Type': 'application/json' } });
   });
 
-  return { tables, calls, fetchImpl };
+  const edit = (table: string, id: string, change: Row) => Object.assign(tables.get(table)!.get(id)!, change, { sync_seq: (sequence += 1) });
+
+  return { tables, calls, fetchImpl, edit };
 }
 
 async function device(name: string, clock: { now: Date }) {
@@ -78,8 +83,7 @@ describe('supabase sync', () => {
     await sync.sync();
 
     // Someone else renamed it later on the server; an older remote edit must not win.
-    server.tables.get('wallets')!.get(wallet)!.name = 'Remote rename';
-    server.tables.get('wallets')!.get(wallet)!.updated_at = '2026-11-07T11:00:00.000Z';
+    server.edit('wallets', wallet, { name: 'Remote rename', updated_at: '2026-11-07T11:00:00.000Z' });
     clock.now = new Date('2026-11-07T11:30:00.000Z');
     await sync.sync();
     expect((await phone.repos.wallets.get(wallet))?.name).toBe('Remote rename');
@@ -87,11 +91,53 @@ describe('supabase sync', () => {
     // Now the phone edits at 12:00 while an older remote edit (11:45) is still waiting to be pulled.
     clock.now = new Date('2026-11-07T12:00:00.000Z');
     await phone.repos.wallets.update(wallet, { name: 'Local wins', currency: 'UAH', icon: 'cash', color: '#000', openingBalanceMinor: 0 });
-    server.tables.get('wallets')!.get(wallet)!.name = 'Stale';
-    server.tables.get('wallets')!.get(wallet)!.updated_at = '2026-11-07T11:45:00.000Z';
+    server.edit('wallets', wallet, { name: 'Stale', updated_at: '2026-11-07T11:45:00.000Z' });
     await sync.sync();
     expect((await phone.repos.wallets.get(wallet))?.name).toBe('Local wins');
     expect(server.tables.get('wallets')!.get(wallet)!.name).toBe('Local wins');
+  });
+
+  it('picks up an edit that reached the server later than newer ones', async () => {
+    const server = fakeSupabase();
+    const clock = { now: new Date('2026-11-07T09:00:00.000Z') };
+    const phone = await device('phone', clock);
+    const tablet = await device('tablet', clock);
+    const options = { url: 'https://demo.supabase.test', anonKey: 'anon', getAccessToken: async () => 'user-jwt', fetchImpl: server.fetchImpl, now: () => clock.now };
+    const phoneSync = createSupabaseSync({ ...options, db: phone.db });
+    const tabletSync = createSupabaseSync({ ...options, db: tablet.db });
+    const details = { currency: 'UAH', icon: 'cash', color: '#000', openingBalanceMinor: 0 } as const;
+
+    const wallet = await phone.repos.wallets.create({ name: 'Main', ...details });
+    await phoneSync.sync();
+    await tabletSync.sync();
+
+    clock.now = new Date('2026-11-07T10:00:00.000Z');
+    await tablet.repos.wallets.update(wallet, { name: 'Renamed offline', ...details });
+
+    clock.now = new Date('2026-11-07T11:00:00.000Z');
+    await phone.repos.wallets.create({ name: 'Cash', ...details });
+    await phoneSync.sync();
+    await phoneSync.sync();
+
+    clock.now = new Date('2026-11-07T12:00:00.000Z');
+    await tabletSync.sync();
+    await phoneSync.sync();
+    expect((await phone.repos.wallets.get(wallet))?.name).toBe('Renamed offline');
+  });
+
+  it('does not skip rows with the same timestamp on a page border', async () => {
+    const server = fakeSupabase();
+    const clock = { now: new Date('2026-11-07T10:00:00.000Z') };
+    const phone = await device('phone', clock);
+    const tablet = await device('tablet', clock);
+    const options = { url: 'https://demo.supabase.test', anonKey: 'anon', getAccessToken: async () => 'user-jwt', fetchImpl: server.fetchImpl, now: () => clock.now, pageSize: 2 };
+    for (const name of ['One', 'Two', 'Three']) {
+      await phone.repos.wallets.create({ name, currency: 'UAH', icon: 'cash', color: '#000', openingBalanceMinor: 0 });
+    }
+
+    await createSupabaseSync({ ...options, db: phone.db }).sync();
+    await createSupabaseSync({ ...options, db: tablet.db }).sync();
+    expect(await tablet.repos.wallets.list()).toHaveLength(3);
   });
 
   it('surfaces HTTP errors', async () => {

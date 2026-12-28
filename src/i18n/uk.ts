@@ -28,6 +28,7 @@ export const uk: Strings = {
     uncategorized: 'Без категорії',
     loading: 'Завантаження…',
     somethingWrong: 'Щось пішло не так',
+    saveFailed: 'Зміну не збережено. Спробуйте ще раз.',
     expense: 'Витрата',
     income: 'Дохід',
   },

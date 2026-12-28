@@ -69,9 +69,18 @@ LLM keys must not ship inside a mobile app, so the vision call runs on a small N
 | `ANTHROPIC_API_KEY` | Needed for `anthropic` |
 | `OPENAI_API_KEY` | Needed for `openai` |
 | `LLM_MODEL` | Overrides the model: default `claude-opus-5-5` (Anthropic) or `gpt-5-mini` (OpenAI) |
-| `PROXY_ACCESS_TOKEN` | Shared bearer token the app must send; empty disables the check |
+| `PROXY_ACCESS_TOKEN` | Shared bearer token the app must send. `anthropic` and `openai` do not start without it; with `demo` it may be empty |
+| `PROXY_HOST` | Address to listen on, default `127.0.0.1`. Set `0.0.0.0` to reach the proxy from a phone |
 | `PROXY_PORT` | Default 8787 |
+| `PROXY_MAX_PER_MINUTE` | Requests per minute from one address, default 10 |
+| `PROXY_MAX_PER_DAY` | Receipts per UTC day for all clients together, default 200 |
 | `PROXY_ALLOWED_ORIGINS` | CORS allow-list for the web build |
+
+The token is **not a secret**: `EXPO_PUBLIC_RECEIPT_API_TOKEN` is compiled into the app, and
+anyone can read it from the bundle. It only keeps casual callers out; the daily limit is what
+caps the bill. Both counters live in memory, so a restart resets them, and behind a reverse
+proxy all clients share one address. A public release needs real user sign-in in front of the
+proxy, plus a spending limit at the provider.
 
 - **Anthropic** (`src/providers/anthropic.ts`): the official `@anthropic-ai/sdk`, the photo
   as a base64 image block, and structured output (`output_config.format` with a zod schema),

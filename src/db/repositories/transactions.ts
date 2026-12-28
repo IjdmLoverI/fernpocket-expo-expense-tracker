@@ -192,6 +192,12 @@ export function transactionsRepository(ctx: RepoContext) {
   return {
     list,
 
+    async count(filter: TransactionFilter = {}): Promise<number> {
+      const where = await buildWhere(filter);
+      const row = await db.first<{ total: number }>(`SELECT COUNT(*) AS total FROM transactions t WHERE ${where.sql}`, where.params);
+      return row?.total ?? 0;
+    },
+
     async get(id: string): Promise<TransactionView | null> {
       const row = await db.first<TransactionViewRow>(`${VIEW_SQL} WHERE t.id = ? AND t.deleted_at IS NULL`, [id]);
       return row ? toView(row) : null;

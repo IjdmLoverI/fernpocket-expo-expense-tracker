@@ -1,4 +1,4 @@
-import { compareDates, daysBetween, daysInMonthKey, monthEnd, monthKeyOf, monthStart, type LocalDate, type MonthKey } from './date';
+import { daysBetween, daysInMonthKey, monthEnd, monthKeyOf, type LocalDate, type MonthKey } from './date';
 import { ratio, splitEvenly } from './money';
 
 export type BudgetStatus = 'ok' | 'warning' | 'over';
@@ -94,33 +94,4 @@ export function crossedThresholds(
 /** Alert levels for a budget: its own amber threshold plus the hard limit. */
 export function alertLevels(limit: BudgetLimit): number[] {
   return limit.alertThreshold >= 100 ? [100] : [limit.alertThreshold, 100];
-}
-
-export interface SpendingEntry {
-  kind: 'expense' | 'income';
-  amountMinor: number;
-  currency: string;
-  categoryId: string | null;
-  occurredOn: LocalDate;
-}
-
-export interface BudgetScope {
-  categoryId: string | null;
-  currency: string;
-}
-
-/** Expenses that count towards a budget: same currency, same category (or any for an overall budget), inside the month. */
-export function spentInScope(entries: readonly SpendingEntry[], scope: BudgetScope, month: MonthKey): number {
-  const start = monthStart(month);
-  const end = monthEnd(month);
-  return entries
-    .filter(
-      (entry) =>
-        entry.kind === 'expense' &&
-        entry.currency === scope.currency &&
-        (scope.categoryId === null || entry.categoryId === scope.categoryId) &&
-        compareDates(entry.occurredOn, start) >= 0 &&
-        compareDates(entry.occurredOn, end) <= 0,
-    )
-    .reduce((total, entry) => total + entry.amountMinor, 0);
 }

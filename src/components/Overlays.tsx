@@ -1,7 +1,8 @@
 import { useEffect, type ReactNode } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
 import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { FullWindowOverlay } from 'react-native-screens';
 import { useTranslation } from 'react-i18next';
 import { useToasts, type Toast } from '@/state/toast';
 import { radius, spacing, touchTarget } from '@/theme/tokens';
@@ -77,13 +78,15 @@ function ToastItem({ toast }: { toast: Toast }) {
 export function ToastHost() {
   const toasts = useToasts((state) => state.toasts);
   const insets = useSafeAreaInsets();
-  return (
+  const host = (
     <View pointerEvents="box-none" style={[styles.toastHost, { bottom: insets.bottom + 84 + 72 }]}>
       {toasts.map((toast) => (
         <ToastItem key={toast.id} toast={toast} />
       ))}
     </View>
   );
+  // iOS draws native modal screens above the root view, so a toast there needs its own window.
+  return Platform.OS === 'ios' && toasts.length > 0 ? <FullWindowOverlay>{host}</FullWindowOverlay> : host;
 }
 
 interface SheetProps {

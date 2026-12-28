@@ -24,7 +24,7 @@ export default function NewBudgetScreen() {
       currencies={[...new Set([mainCurrency, ...currencies.data])]}
       defaultCurrency={mainCurrency}
       saving={create.isPending}
-      error={create.error instanceof DuplicateBudgetError ? t('budgets.duplicate') : create.error ? t('common.somethingWrong') : null}
+      error={create.error instanceof DuplicateBudgetError ? t('budgets.duplicate') : null}
       onSubmit={(input) => create.mutate(input, { onSuccess: () => router.back() })}
     />
   );

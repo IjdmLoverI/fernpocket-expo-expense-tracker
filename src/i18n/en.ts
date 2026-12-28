@@ -26,6 +26,7 @@ export const en = {
     uncategorized: 'Uncategorized',
     loading: 'Loading…',
     somethingWrong: 'Something went wrong',
+    saveFailed: 'The change was not saved. Please try again.',
     expense: 'Expense',
     income: 'Income',
   },

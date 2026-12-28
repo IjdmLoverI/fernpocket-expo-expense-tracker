@@ -31,7 +31,7 @@ describe('migrations', () => {
       `INSERT INTO transactions (id, wallet_id, kind, amount_minor, currency, occurred_on, note, created_at, updated_at)
        VALUES ('t1', 'w1', 'expense', 500, 'UAH', '2026-01-01', 'Old Note', 'x', 'x')`,
     );
-    expect(await migrate(db)).toEqual([2, 3]);
+    expect(await migrate(db)).toEqual([2, 3, 4]);
     const row = await db.first<{ search_text: string }>("SELECT search_text FROM transactions WHERE id = 't1'");
     expect(row?.search_text).toBe('old note');
   });
